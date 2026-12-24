@@ -1,0 +1,71 @@
+[
+  {
+    "id": "Meadow",
+    "name": "MEADOW",
+    "rule_line1": "POND CELLS BOOST WATER",
+    "rule_line2": "GROVES BOOST GRASS",
+    "feature_line": "POND / GROVE POSITIONING",
+    "difficulty_label": "TACTICAL",
+    "route": [[-1, 4], [2, 4], [2, 7], [6, 7], [6, 2], [10, 2], [10, 5], [12, 5]],
+    "terrain": {
+      "Channel": [[0, 6], [1, 6], [0, 7], [1, 7]],
+      "Grove": [[3, 2], [5, 2], [7, 3], [4, 6], [8, 6], [9, 6]]
+    },
+    "obstacles": [
+      { "type": "Rock", "cell": [4, 1], "cost": 45 },
+      { "type": "Tree", "cell": [0, 2], "cost": 35 },
+      { "type": "Rock", "cell": [5, 4], "cost": 45 }
+    ],
+    "modifiers": {
+      "enemy_hp": { "Grass": 1.10, "Fire": 0.94 },
+      "enemy_speed": { "Grass": 0.96 },
+      "enemy_reward": { "Grass": 1.06 }
+    }
+  },
+  {
+    "id": "Riverbend",
+    "name": "RIVERBEND",
+    "rule_line1": "CHANNEL CELLS BOOST WATER",
+    "rule_line2": "FIRE ENEMIES MOVE FASTER",
+    "feature_line": "WINDING LANE / WATER BONUS",
+    "difficulty_label": "CONTROL",
+    "route": [[-1, 2], [3, 2], [3, 5], [1, 5], [1, 8], [8, 8], [8, 4], [12, 4]],
+    "terrain": {
+      "Channel": [[4, 3], [5, 4], [6, 5], [7, 6], [9, 5], [10, 7]],
+      "Crystal": [[3, 1], [10, 3]]
+    },
+    "obstacles": [
+      { "type": "RiverRock", "cell": [4, 2], "cost": 40 },
+      { "type": "RiverRock", "cell": [6, 3], "cost": 40 },
+      { "type": "RiverRock", "cell": [10, 6], "cost": 40 }
+    ],
+    "modifiers": {
+      "enemy_hp": { "Water": 1.12, "Fire": 0.96 },
+      "enemy_speed": { "Fire": 1.06 },
+      "enemy_reward": { "Water": 1.06, "Fire": 1.06 }
+    }
+  },
+  {
+    "id": "Ruins",
+    "name": "RUINS",
+    "rule_line1": "CRYSTALS BOOST ELECTRIC",
+    "rule_line2": "ELECTRIC ENEMIES ARE FAST",
+    "feature_line": "SHORT CUTS / CRYSTAL BURSTS",
+    "difficulty_label": "RISKY",
+    "route": [[-1, 7], [4, 7], [4, 3], [7, 3], [7, 6], [10, 6], [10, 1], [12, 1]],
+    "terrain": {
+      "Crystal": [[4, 1], [8, 1], [9, 2], [2, 4], [5, 5], [8, 7]],
+      "Cracked": [[3, 4], [3, 8], [4, 8], [9, 5]]
+    },
+    "obstacles": [
+      { "type": "Crystal", "cell": [5, 1], "cost": 70 },
+      { "type": "Crystal", "cell": [9, 3], "cost": 70 },
+      { "type": "Crystal", "cell": [11, 5], "cost": 70 }
+    ],
+    "modifiers": {
+      "enemy_hp": { "Electric": 1.06, "Grass": 0.96 },
+      "enemy_speed": { "Electric": 1.08 },
+      "enemy_reward": { "Electric": 1.06 }
+    }
+  }
+]
