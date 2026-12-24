@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 
 #include <nlohmann/json.hpp>
 
@@ -34,30 +36,46 @@ void Config::load(const std::string& path) {
         json data;
         file >> data;
 
+        if (!data.is_object()) throw std::invalid_argument("expected a profile object");
+        const auto requireObject = [](const json& node, const char* key) {
+            if (node.contains(key) && !node.at(key).is_object()) {
+                throw std::invalid_argument(std::string(key) + " must be an object");
+            }
+        };
+        for (const char* key : {"audio", "game", "shop"}) requireObject(data, key);
+
+        Config next(*this);
         if (data.contains("audio")) {
             const auto& audio = data["audio"];
-            if (audio.contains("muted")) muted = audio["muted"].get<bool>();
-            if (audio.contains("music_volume")) musicVolume_ = clampVolume(audio["music_volume"].get<float>());
-            if (audio.contains("sound_volume")) soundVolume_ = clampVolume(audio["sound_volume"].get<float>());
+            if (audio.contains("muted")) next.muted = audio["muted"].get<bool>();
+            if (audio.contains("music_volume")) next.musicVolume_ = clampVolume(audio["music_volume"].get<float>());
+            if (audio.contains("sound_volume")) next.soundVolume_ = clampVolume(audio["sound_volume"].get<float>());
         }
 
         if (data.contains("game")) {
             const auto& game = data["game"];
             if (game.contains("difficulty")) {
-                difficulty_ = stringToDifficulty(game["difficulty"].get<std::string>());
+                next.difficulty_ = stringToDifficulty(game["difficulty"].get<std::string>());
             }
             if (game.contains("selected_map")) {
-                selectedMap_ = stringToMapId(game["selected_map"].get<std::string>());
+                next.selectedMap_ = stringToMapId(game["selected_map"].get<std::string>());
             }
             if (game.contains("fullscreen")) {
-                fullscreen_ = game["fullscreen"].get<bool>();
+                next.fullscreen_ = game["fullscreen"].get<bool>();
             }
         }
 
         if (data.contains("shop")) {
             const auto& shop = data["shop"];
+            requireObject(shop, "owned_skins");
+            requireObject(shop, "equipped_skins");
             if (shop.contains("coins")) {
-                metaCoins_ = clampNonNegative(shop["coins"].get<int>());
+                const auto& coins = shop.at("coins");
+                if (!coins.is_number_integer() || coins > std::numeric_limits<int>::max() ||
+                    coins < std::numeric_limits<int>::min()) {
+                    throw std::invalid_argument("shop.coins must be a 32-bit integer");
+                }
+                next.metaCoins_ = clampNonNegative(coins.get<int>());
             }
             if (shop.contains("owned_skins")) {
                 const auto& owned = shop["owned_skins"];
@@ -65,7 +83,7 @@ void Config::load(const std::string& path) {
                     const ShopSkinId id = static_cast<ShopSkinId>(i);
                     const char* key = shopSkinConfigKey(id);
                     if (owned.contains(key)) {
-                        ownedShopSkins_[i] = owned[key].get<bool>();
+                        next.ownedShopSkins_[i] = owned[key].get<bool>();
                     }
                 }
             }
@@ -75,19 +93,20 @@ void Config::load(const std::string& path) {
                     const ShopSkinId id = static_cast<ShopSkinId>(i);
                     const char* key = shopSkinConfigKey(id);
                     if (equipped.contains(key)) {
-                        equippedShopSkins_[i] = equipped[key].get<bool>();
+                        next.equippedShopSkins_[i] = equipped[key].get<bool>();
                     }
                 }
             }
         }
 
         for (std::size_t i = 0; i < kShopSkinCount; ++i) {
-            if (!ownedShopSkins_[i]) {
-                equippedShopSkins_[i] = false;
+            if (!next.ownedShopSkins_[i]) {
+                next.equippedShopSkins_[i] = false;
             }
         }
+        *this = next;
     } catch (const std::exception& e) {
-        std::cerr << "Failed to parse config.json: " << e.what() << std::endl;
+        std::cerr << "Rejected configuration " << path << ": " << e.what() << std::endl;
     }
 }
 

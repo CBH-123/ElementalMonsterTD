@@ -60,8 +60,9 @@ public:
 private:
     Config() = default;
     ~Config() = default;
-    Config(const Config&) = delete;
-    Config& operator=(const Config&) = delete;
+    // Private copies let load() validate a snapshot before publishing any changes.
+    Config(const Config&) = default;
+    Config& operator=(const Config&) = default;
 
     // Serialization helpers.
     static std::string difficultyToString(Difficulty diff);
