@@ -4,6 +4,12 @@
 
 项目定位是课程作品和可运行游戏原型。当前版本强调完整玩法闭环、清晰模块划分、资源管理、存档读写、图形/音频反馈和可维护的 C++ 架构。
 
+## 课程协作记录
+
+[小组分工和评审流程](docs/TEAM.md) · [AI 沟通、人工判断和代码迭代](docs/AI_INTERACTION.md) · [代码评审](docs/CODE_REVIEW.md) · [构建记录和实际运行截图](docs/VERIFICATION.md)
+
+本轮从 [原项目 e775d91](https://github.com/acidmelon/CppClassProject/tree/e775d910172669b25053655c04dee9709758a5d7) 分模块导入。各功能分支只包含所负责的源码，以下构建步骤适用于六个模块齐全的工程。
+
 ## 运行环境
 
 - 操作系统：Windows
