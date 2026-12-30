@@ -101,6 +101,7 @@ void Game::update(float dt) {
         if (isEndlessMode) {
             missionCompleteTimer = 0.0f;
             showWaveExitPopup = true;
+            endlessSaveFailed = false;
             screenState = ScreenState::Paused;
             char waveRewardMessage[96]{};
             std::snprintf(waveRewardMessage, sizeof(waveRewardMessage), "WAVE CLEARED  SHOP +%d", reward);
@@ -213,8 +214,6 @@ void Game::buildTower(GridPos cell) {
         return;
     }
 
-    player.money -= info.cost;
-
     std::unique_ptr<MonsterTower> tower = TowerFactory::create(selectedBuild, cell, map);
     if (!tower) {
         audio.playSound(AudioManager::SoundId::InvalidAction);
@@ -222,6 +221,7 @@ void Game::buildTower(GridPos cell) {
         return;
     }
     towers.push_back(std::move(tower));
+    player.money -= info.cost;
     towersBuilt += 1;
     selectedTowerIndex = static_cast<int>(towers.size()) - 1;
     selectedEnemyIndex = -1;
