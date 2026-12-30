@@ -37,9 +37,10 @@ SDL_Texture* textureFromGdiplusBitmap(SDL_Renderer* renderer, Gdiplus::Bitmap& b
         height
     );
 
-    if (texture) {
-        SDL_UpdateTexture(texture, nullptr, data.Scan0, data.Stride);
-        SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+    if (texture && (!SDL_UpdateTexture(texture, nullptr, data.Scan0, data.Stride) ||
+                    !SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND))) {
+        SDL_DestroyTexture(texture);
+        texture = nullptr;
     }
 
     bitmap.UnlockBits(&data);

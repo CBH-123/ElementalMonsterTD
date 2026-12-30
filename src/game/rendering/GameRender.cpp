@@ -134,7 +134,6 @@ void Game::render() {
     }
 
     // Wave Complete popup (during endless play)
-    bool returnToMenuAfterSave = false;
     ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0.02f, 0.03f, 0.04f, 0.72f));
     ImGui::PushStyleColor(ImGuiCol_PopupBg, ImVec4(0.08f, 0.11f, 0.15f, 0.98f));
     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1.0f, 0.82f, 0.28f, 0.88f));
@@ -151,7 +150,11 @@ void Game::render() {
             ImGui::SetWindowFontScale(1.3f);
             ImGui::TextColored(ImVec4(1.0f, 0.86f, 0.25f, 1.0f), "WAVE %d CLEARED!", waves.currentWave());
             ImGui::Separator();
-            ImGui::TextColored(ImVec4(0.82f, 0.88f, 0.94f, 1.0f), "The field is calm. Continue or save your run?");
+            if (endlessSaveFailed) {
+                ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.42f, 1.0f), "Save failed. Check write access and retry.");
+            } else {
+                ImGui::TextColored(ImVec4(0.82f, 0.88f, 0.94f, 1.0f), "The field is calm. Continue or save your run?");
+            }
             ImGui::Spacing();
 
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.42f, 0.26f, 1.0f));
@@ -169,16 +172,8 @@ void Game::render() {
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.23f, 0.14f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.58f, 0.32f, 0.18f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.34f, 0.18f, 0.10f, 1.0f));
-            if (ImGui::Button("Save & Exit", ImVec2(140, 36))) {
-                saveEndlessData();
-                missionCompleteTimer = 0.0f;
-                showWaveExitPopup = false;
-                showEndlessResumePopup = false;
-                pendingEndlessResume = false;
-                pendingEndlessStartNew = false;
-                pendingEndlessActionDelayFrames = 0;
+            if (ImGui::Button("Save & Exit", ImVec2(140, 36)) && trySaveAndExit()) {
                 ImGui::CloseCurrentPopup();
-                returnToMenuAfterSave = true;
             }
             ImGui::PopStyleColor(3);
         }
@@ -187,12 +182,6 @@ void Game::render() {
     ImGui::PopStyleVar(3);
     ImGui::PopStyleColor(3);
 
-    if (returnToMenuAfterSave) {
-        isEndlessMode = false;
-        screenState = ScreenState::Menu;
-        audio.playMusic(AudioManager::MusicId::Menu);
-        setMessage("GAME SAVED");
-    }
 
     // Resume popup (on main menu when save exists)
     ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0.02f, 0.03f, 0.04f, 0.72f));
