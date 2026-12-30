@@ -70,6 +70,8 @@ int mapIndex(MapId id);
  */
 class Map {
 public:
+    static constexpr int gridWidth = 12;
+    static constexpr int gridHeight = 10;
     Map();
 
     /**
@@ -141,8 +143,6 @@ public:
     float enemyRewardMultiplier(Element element) const;
 
 private:
-    int gridWidth = 12;
-    int gridHeight = 10;
     int tile = 60;
     int originX = 40;
     int originY = 120;

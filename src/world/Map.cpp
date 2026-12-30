@@ -175,15 +175,18 @@ std::string findAssetPath(const std::string& path) {
 }
 
 bool readGridPos(const json& value, GridPos& outCell) {
+    auto valid = [](const json& x, const json& y) {
+        return x.is_number_integer() && y.is_number_integer() &&
+               x >= -1 && x <= Map::gridWidth && y >= -1 && y <= Map::gridHeight;
+    };
     if (value.is_array() && value.size() >= 2 &&
-        value[0].is_number_integer() && value[1].is_number_integer()) {
+        valid(value[0], value[1])) {
         outCell = {value[0].get<int>(), value[1].get<int>()};
         return true;
     }
 
     if (value.is_object() &&
-        value.contains("x") && value["x"].is_number_integer() &&
-        value.contains("y") && value["y"].is_number_integer()) {
+        value.contains("x") && value.contains("y") && valid(value["x"], value["y"])) {
         outCell = {value["x"].get<int>(), value["y"].get<int>()};
         return true;
     }
@@ -381,17 +384,21 @@ bool parseLayout(const json& entry, const std::vector<MapLayout>& fallbackLayout
     outLayout.featureLine = entry.value("feature_line", outLayout.featureLine);
     outLayout.difficultyLabel = entry.value("difficulty_label", outLayout.difficultyLabel);
 
-    if (entry.contains("route") && entry["route"].is_array()) {
+    if (entry.contains("route")) {
+        // Keep the built-in layout if any waypoint is invalid. Dropping a turn
+        // could silently join two valid segments into an unreachable diagonal.
+        if (!entry["route"].is_array() || entry["route"].size() < 2) return false;
         std::vector<GridPos> parsedRoute;
         for (const json& item : entry["route"]) {
             GridPos cell{};
-            if (readGridPos(item, cell)) {
-                parsedRoute.push_back(cell);
+            if (!readGridPos(item, cell)) return false;
+            if (!parsedRoute.empty()) {
+                const auto previous = parsedRoute.back();
+                if (previous == cell || (previous.x != cell.x && previous.y != cell.y)) return false;
             }
+            parsedRoute.push_back(cell);
         }
-        if (parsedRoute.size() >= 2) {
-            outLayout.routeCells = parsedRoute;
-        }
+        outLayout.routeCells = std::move(parsedRoute);
     }
 
     if (entry.contains("terrain") && entry["terrain"].is_object()) {
@@ -873,11 +880,12 @@ float Map::enemyRewardMultiplier(Element element) const {
 }
 
 void Map::addPathSegment(GridPos from, GridPos to) {
+    if (from.x != to.x && from.y != to.y) return;
     const int dx = (to.x > from.x) ? 1 : (to.x < from.x ? -1 : 0);
     const int dy = (to.y > from.y) ? 1 : (to.y < from.y ? -1 : 0);
 
     GridPos current = from;
-    while (true) {
+    for (int step = 0; step <= std::max(gridWidth, gridHeight) + 1; ++step) {
         if (isInside(current) && !isPath(current)) {
             pathCells.push_back(current);
         }
