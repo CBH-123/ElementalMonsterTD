@@ -13,6 +13,10 @@
 #include "Config.h"
 #include "TowerFactory.h"
 
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+
 // Endless-mode persistence layer. It writes stable gameplay state to JSON and
 // validates every loaded field before rebuilding runtime entities.
 // 此处应用了 JSON 文件持久化，满足课程对文件读写更新的要求。
@@ -422,7 +426,7 @@ void Game::resumeEndlessFromSave() {
  * map, difficulty, cleared obstacles, and tower kind/level/grid position.
  * Runtime visuals such as projectiles and particles are intentionally excluded.
  */
-void Game::saveEndlessData() {
+bool Game::saveEndlessData() {
     // Store only stable gameplay state. Runtime-only animation, projectile,
     // popup, and selected UI state is rebuilt from scratch when resuming.
     nlohmann::json j;
@@ -458,10 +462,31 @@ void Game::saveEndlessData() {
     }
     j["cleared_obstacles"] = clearedObstaclesArr;
 
-    std::ofstream file(kEndlessSavePath);
-    if (file.is_open()) {
-        file << j.dump(2) << std::endl;
+    // The previous save stays intact until a complete file can replace it.
+    const auto payload = j.dump(2);
+    wchar_t temp[MAX_PATH]{};
+    if (!GetTempFileNameW(L".", L"etd", 0, temp)) return false;
+    std::ofstream file(std::filesystem::path(temp), std::ios::binary | std::ios::trunc);
+    file << payload << '\n';
+    file.flush();
+    file.close();
+    if (!file || !MoveFileExW(temp, std::filesystem::path(kEndlessSavePath).c_str(),
+                              MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        DeleteFileW(temp);
+        return false;
     }
+    return true;
+}
+
+bool Game::trySaveAndExit() {
+    endlessSaveFailed = !saveEndlessData();
+    if (endlessSaveFailed) {
+        setMessage("SAVE FAILED - RETRY");
+        return false;
+    }
+    returnToMenu();
+    setMessage("GAME SAVED");
+    return true;
 }
 
 /**

@@ -120,6 +120,7 @@ private:
     bool isEndlessMode = false;
     bool showEndlessResumePopup = false;
     bool showWaveExitPopup = false;
+    bool endlessSaveFailed = false;
     bool pendingEndlessResume = false;
     bool pendingEndlessStartNew = false;
     int pendingEndlessActionDelayFrames = 0;
@@ -197,7 +198,8 @@ private:
     void tryEvolveSelectedTower();
     void startEndlessMode();
     void resumeEndlessFromSave();
-    void saveEndlessData();
+    [[nodiscard]] bool saveEndlessData();
+    bool trySaveAndExit();
     bool hasEndlessSave();
     void deleteSaveFile();
     void queueEndlessResume();
