@@ -139,6 +139,11 @@ void Game::handleEvents() {
  *    and pause actions.
  */
 void Game::handleKeyDown(SDL_Keycode key) {
+    // The wave dialog owns X even when ImGui is using keyboard navigation.
+    if (key == SDLK_X && screenState == ScreenState::Paused && isEndlessMode && showWaveExitPopup) {
+        trySaveAndExit();
+        return;
+    }
     if (ImGui::GetIO().WantCaptureKeyboard && key != SDLK_ESCAPE) {
         return;
     }
@@ -225,12 +230,6 @@ void Game::handleKeyDown(SDL_Keycode key) {
                 showWaveExitPopup = false;
                 screenState = ScreenState::Playing;
                 setMessage("NEXT WAVE READY");
-            } else if (key == SDLK_X) {
-                saveEndlessData();
-                missionCompleteTimer = 0.0f;
-                showWaveExitPopup = false;
-                returnToMenu();
-                setMessage("GAME SAVED");
             }
             return;
         }

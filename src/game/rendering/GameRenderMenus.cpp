@@ -264,6 +264,10 @@ void Game::drawShopOverlay() {
         drawFittedText(*renderer, SDL_Rect{card.x + 14, card.y + 116, card.w - 28, 18}, owned ? (equipped ? "STATUS: EQUIPPED" : "STATUS: OWNED") : "STATUS: LOCKED", owned ? rgb(104, 220, 132) : rgb(224, 120, 120), 2);
 
         const char* actionLabel = owned ? (equipped ? "USE DEFAULT" : "EQUIP SKIN") : "BUY SKIN";
+        if (!owned && config.metaCoins() < shopSkinPrice(skinId)) {
+            std::snprintf(line, sizeof(line), "NEED %d MORE", shopSkinPrice(skinId) - config.metaCoins());
+            actionLabel = line;
+        }
         drawCodeButton(*renderer, action, actionLabel, owned ? rgb(104, 220, 132) : rgb(255, 214, 92));
     }
 
