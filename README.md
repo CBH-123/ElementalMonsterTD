@@ -8,7 +8,9 @@
 
 [小组分工和评审流程](docs/TEAM.md) · [AI 沟通、人工判断和代码迭代](docs/AI_INTERACTION.md) · [代码评审](docs/CODE_REVIEW.md) · [构建记录和实际运行截图](docs/VERIFICATION.md)
 
-本轮从 [原项目 e775d91](https://github.com/acidmelon/CppClassProject/tree/e775d910172669b25053655c04dee9709758a5d7) 分模块导入。各功能分支只包含所负责的源码，以下构建步骤适用于六个模块齐全的工程。
+本轮从 [原项目 e775d91](https://github.com/acidmelon/CppClassProject/tree/e775d910172669b25053655c04dee9709758a5d7) 导入六个模块。第 18 组维护 80 个源文件，六个功能 PR 合入 develop。完整工程通过 10 项配置、21 项游戏集成和 3 项异常路线检查。
+
+[六个 PR 的分工与入口](docs/TEAM.md) · [34 项实测输出](docs/evidence/results.txt) · [GitHub 合并记录](https://github.com/CBH-123/ElementalMonsterTD/pulls?q=is%3Apr+is%3Amerged)
 
 ## 运行环境
 
@@ -28,8 +30,8 @@
 在项目根目录执行：
 
 ```powershell
-cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j 4
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+cmake --build build --parallel 6
 ```
 
 运行：

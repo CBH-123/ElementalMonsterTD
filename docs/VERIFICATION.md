@@ -1,52 +1,41 @@
-# 构建与测试记录
+# Windows 构建与测试记录
 
-2026 年 12 月 24 日在 Windows x64 上验证。完整工程来自原项目 e775d91 的公共文件和六份源码，叠加组长分支的配置修正。测试使用本地整合副本，[PR #1](https://github.com/CBH-123/ElementalMonsterTD/pull/1) 仍按模块独立提交。
+2026 年 12 月 30 日在 Windows x64、MinGW-w64 GCC 15.2、CMake、Ninja 下构建 Release。六个模块合入 [develop 的整合提交 1c885a1](https://github.com/CBH-123/ElementalMonsterTD/commit/1c885a1) 后再次运行检查，34 项全部通过。原配置回归数据与早期构建细节见[首轮记录](https://github.com/CBH-123/ElementalMonsterTD/blob/285a04d/docs/VERIFICATION.md)。
 
-## 配置回归测试
+| 范围 | 通过数 | 核对内容 |
+|---|---:|---|
+| 配置回归 | 10 / 10 | 字段回退、类型和范围、缺失文件、保存后重载 |
+| 游戏集成 | 21 / 21 | 商店、波次、建塔、冲刺、渲染、存档和两张 PNG 截图 |
+| 路线异常 | 3 / 3 | 非法斜线、无效拐点、重复路点 |
 
-使用相同的 [ConfigRegression.cpp](../tests/ConfigRegression.cpp)，分别链接原始 Config 和修正后的 Config。测试通过临时目录读写，不读取玩家存档。
+[34 项输出日志](evidence/results.txt) · [代码评审](CODE_REVIEW.md) · [配置修正的人工判断](AI_INTERACTION.md)
 
-| 测试条件 | 预期 | 原版 | 修正版 |
-|---|---|---|---|
-| 配置文件缺失 | 创建默认文件 | 通过 | 通过 |
-| 合法配置 | 恢复音量、窗口状态和金币 | 通过 | 通过 |
-| 金币为字符串 | 保留读取前全部设置 | 失败 | 通过 |
-| 金币为 4294967296 | 拒绝超范围输入 | 失败 | 通过 |
-| 金币为 0.5 | 拒绝非整数输入 | 失败 | 通过 |
-| 皮肤拥有表为数组 | 拒绝结构错误，保留静音状态 | 失败 | 通过 |
-| 音量越界、金币为负数 | 音量限制在 0 到 1 之间，金币不低于零 | 通过 | 通过 |
-| 仅指定金币 | 保留原音量 | 通过 | 通过 |
-| JSON 语法错误 | 保留当前配置 | 通过 | 通过 |
-| 保存后重载 | 恢复保存的金币 | 通过 | 通过 |
+## 复测方法
 
-修正前通过 6 项，进程返回 1。修正后通过 10 项，返回 0。异常输入出现拒绝日志符合预期。详见[组长的处理决定和复现输入](AI_INTERACTION.md)。
-
-## 在完整源码目录复测
-
-使用 C++20、MinGW-w64 GCC 15.2.0、CMake 与 Ninja。将编译工具加入 PATH 后，在包含全部六个模块和 external 依赖的根目录运行下列 PowerShell 命令。单独的 01 号分支缺少 Map.h、ShopSkin.h 等依赖。
+在含完整源文件的项目根目录用 PowerShell 运行。下列命令使用仓库内的依赖。关闭 SDL 预编译头可以避免中文目录中的绝对路径解析问题。
 
 ```powershell
-.\tests\run-config.ps1
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON -DFETCHCONTENT_FULLY_DISCONNECTED=ON
 cmake --build build --parallel 6
-Set-Location build
-.\TowerDefencer-Windows.exe
+.\tests\run-config.ps1
+.\tests\run-integration.ps1 -ReuseBuild
 ```
 
-第一次构建时，SDL 预编译头引用中文目录下的绝对路径，编译器无法找到 SDL_internal.h。关闭预编译头后同一目录完成编译和链接，未修改第三方 SDL 源码。
+修改源文件后先重新构建，或直接运行 `.\tests\run-integration.ps1`。检查程序重新链接当前构建目录里的游戏对象和静态 SDL3，以测试入口替换游戏的 main。测试目录独立，测试通过临时档案验证异常输入、锁定旧存档及重试行为，不读写玩家档案。
 
-## 启动与战斗验证
+## 两轮反馈
 
-1. 将 Windows 运行包解压到干净目录，限制 PATH 只包含 Windows 系统目录。正式可执行文件运行 6 秒并生成 config.json，随后由测试程序结束进程。压缩包包含游戏、三个 MinGW 运行库和资源文件。
-2. 另将同一组游戏目标文件链接到测试程序，在 SDL 软件渲染下模拟回车进入普通模式、选择并建造两座塔、按 N 开始波次。测试程序从渲染器读取帧画面，发送退出事件后正常返回 0。
-3. 战斗画面可见 Meadow 地图、火塔和水塔、沿路移动的敌人及第 1/10 波信息。截图来自本地运行。测试未启用真实显示设备和音频，未覆盖完整通关、Boss 技能、所有皮肤及无尽续玩。
+1. 配置读取修正前 10 项通过 6 项。改为校验副本后，非法金币不再导致音量和全屏状态被部分覆盖，10 项全部通过。
+2. 新增的游戏检查在修正前通过 13 项，失败 4 项，另有异常路线进程超时。修正后，已通过的两个保存失败场景各继续执行重试和重载两项检查，游戏检查共通过 21 项，三张地图的回退用例也都通过。两轮执行的断言数不同。
 
-### 主菜单
+## 运行包与画面
 
-![本地渲染的主菜单](evidence/menu.png)
+将 Windows 包解压到独立目录，仅保留系统目录作为 PATH。程序持续运行 6 秒，生成包含 audio、game、shop 的 config.json，随后由测试程序结束进程。资源和三份 MinGW 运行库已随包提供。
 
-### 普通模式第一波
+战斗和商店截图来自 SDL 虚拟视频驱动和软件渲染器。测试模拟键鼠操作，检查普通模式的第一波战斗。首领波次另由波次系统测试验证。检查范围限于记录中的场景，不等同于真人完整通关或真实设备音效测试。
 
-![火塔与水塔防守第一波敌人](evidence/battle.png)
+![第一波战斗中的火塔和水塔](evidence/battle.png)
 
-其他功能的测试安排参见 [TEST_PLAN.md](../TEST_PLAN.md)，未执行用例不计入通过数。
+![零余额下显示购买差额](evidence/shop.png)
+
+整合提交对应的 Git 文件树为 `010555ab612e0df08e733b9ae2db588aecd4f11e`。Windows 压缩包对应的 SHA-256 为 `33fc8b2fb74bf3259cca5a5cc1aa1d78b8362295aa54aa41f5c14fd2fe323e90`。

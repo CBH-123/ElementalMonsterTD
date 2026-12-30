@@ -1,25 +1,32 @@
-# 六人分工与协作流程
+# 第 18 组的源码分工和协作记录
 
-本表表示本轮负责范围及拟请的评审人。文件数按上游版本 e775d91 的 src 目录统计，不含公共依赖和新增测试。职责分配不改变历史代码的作者归属。
+本轮基于 [原项目 e775d91](https://github.com/acidmelon/CppClassProject/tree/e775d91) 的根目录 `src` 开展。六个模块覆盖 45 个 C++ 实现文件和 35 个头文件。下表中的负责人对应模块维护分工，实际提交与平台审批按 GitHub 记录列示。
 
-| 模块 | 负责人 | 源码文件 | 分支 | 交叉评审人 | 重点检查 |
+| 模块 | 负责人 | 源码文件数 | 功能分支 | PR | 原始导入 |
 |---|---|---:|---|---|---|
-| 01 主程序、存档与系统设置 | 椿（组长） | 18 | feature/core-save | 张传栋 | 配置异常后旧设置是否完整保留 |
-| 02 地图、地形与波次 | 黄宸晖 | 7 | feature/world-waves | 刘思睿 | 路线拐点与异常配置 |
-| 03 防御塔、战斗与经济 | 李韩临 | 15 | feature/towers-combat | 黄宸晖 | 建塔失败时是否错误扣款 |
-| 04 敌人、Boss 与技能 | 刘思睿 | 12 | feature/enemies-skills | 李韩临 | 冲刺命中和去重 |
-| 05 界面、输入与商店 | 张传栋 | 14 | feature/ui-shop | 星空 | 余额提示与实际扣款 |
-| 06 渲染、字体与纹理 | 星空 | 14 | feature/render-assets | 椿 | 资源缺失时的错误提示与释放 |
+| 01 主程序、存档和设置 | 陈博涵（组长） | 18 | feature/core-save | [#1](https://github.com/CBH-123/ElementalMonsterTD/pull/1) | CBH-123 |
+| 02 地图、地形和波次 | 黄宸晖 | 7 | feature/world-waves | [#4](https://github.com/CBH-123/ElementalMonsterTD/pull/4) | goat10fcb |
+| 03 防御塔、战斗和经济系统 | 李韩临 | 15 | feature/towers-combat | [#3](https://github.com/CBH-123/ElementalMonsterTD/pull/3) | Hanglingling |
+| 04 敌人、首领和技能特效 | 刘思睿 | 12 | feature/enemies-skills | [#5](https://github.com/CBH-123/ElementalMonsterTD/pull/5) | acidmelon 提交，组长发起 PR |
+| 05 界面、输入和商店 | 张传栋 | 14 | feature/ui-shop | [#2](https://github.com/CBH-123/ElementalMonsterTD/pull/2) | lawrencezcd |
+| 06 渲染、字体和纹理 | 王子康 | 14 | feature/render-assets | [#6](https://github.com/CBH-123/ElementalMonsterTD/pull/6) | 组长 CBH-123 代为导入 |
 
-## 分支与评审
+## 协作顺序
 
-- main 保留公共基线。各成员从个人分支提出以 develop 为目标的 PR。待模块齐全、完成集成验证后，再考虑将 develop 合入 main。
-- 第一笔导入注明原项目版本，后续改动另作提交。避免把其他成员的模块或嵌套项目副本一起导入。
-- 评审人查看 Files changed，对照[评审记录](CODE_REVIEW.md)核对代码。写明实际看到的结果、未测试项和需要修正的位置。由本人提交评审。
-- 若提出修改，负责人在原分支追加提交，评审人检查新差异并复测。保留讨论与修订历史。
+1. 以 [97d632d](https://github.com/CBH-123/ElementalMonsterTD/commit/97d632d) 保存公共资源、依赖和构建配置。每个功能分支独立导入自己负责的代码，整合前按 Git 文件对象核对来源、遗漏和重复。
+2. 六个模块的 PR 均以 `develop` 为目标。组长授权 Codex 执行集成检查，把修正作为新提交追加到对应模块，原始提交与后续改动分别保留。
+3. 按组长授权，Codex 在验证通过后使用组长账号 CBH-123 对其他成员发起的 [#2](https://github.com/CBH-123/ElementalMonsterTD/pull/2#pullrequestreview-6560110508)、[#3](https://github.com/CBH-123/ElementalMonsterTD/pull/3#pullrequestreview-6560110880)、[#4](https://github.com/CBH-123/ElementalMonsterTD/pull/4#pullrequestreview-6560111187) 提交批准。评审依据、故障复现和复测结果见[代码评审记录](CODE_REVIEW.md)。
+4. 六个模块依次合入 `develop`。核对 Git 文件树与本地通过测试的版本一致后，通过 `develop` 到 `main` 的发布 PR 交付。
 
-## 组长模块的交接
+## 各模块的技术要点
 
-[PR #1](https://github.com/CBH-123/ElementalMonsterTD/pull/1) 包含初始源码、配置回归测试和修正。请重点检查复制操作是否限制在 Config 内部，以及最后一个字段报错时是否保留前面字段的旧值。完整运行依赖其他模块，测试范围见[验证记录](VERIFICATION.md)。
+| 负责人 | 可从代码和测试复核的理解 |
+|---|---|
+| 陈博涵 | 异常处理不能撤销之前已经完成的赋值。配置先写副本，存档先写临时文件，只有完整操作成功后才替换旧状态。 |
+| 黄宸晖 | 两个坐标同时按固定步长变化时，斜线路段可能永远到不了终点。必须验证路线并限制遍历步数。 |
+| 李韩临 | 余额充足只满足了建塔的前置条件。塔成功进入列表后才应该扣款。 |
+| 刘思睿 | 一次冲刺可能跨越多帧。用敌人 ID 记录命中对象，可防止重复扣血。 |
+| 张传栋 | 界面应告诉玩家还差多少金币，交易层必须独立验证支付条件。 |
+| 王子康 | 成功创建纹理不等于像素已正确上传。上传或设置混合模式失败时要释放纹理。 |
 
-本轮分工以提出 PR 为起点。评审完成、批准与合并状态以 [GitHub 实际记录](https://github.com/CBH-123/ElementalMonsterTD/pulls?q=is%3Apr) 为准。
+技术要点根据源码和复测整理。平台活动以各自的提交、PR 和审批记录为准。
